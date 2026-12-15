@@ -237,7 +237,16 @@
       h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () {
         if (state.dirty && !confirm('Refreshing will discard your unsaved website changes. Continue?')) return;
         refresh().then(function () { toast('Refreshed.'); }).catch(function (ex) { toast(friendly(ex), true); });
-      } }, ['Refresh'])
+      } }, ['Refresh']),
+      h('button', { class: 'btn btn-ghost', type: 'button', onclick: function (e) {
+        if (state.dirty && !confirm('Syncing will discard your unsaved website changes. Continue?')) return;
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = 'Syncing…';
+        API.call('adminSync', { password: state.password }).then(function (res) {
+          return refresh().then(function () { alert(res.message || 'Guest list synced.'); });
+        }).catch(function (ex) { toast(friendly(ex), true); })
+          .finally(function () { btn.disabled = false; btn.textContent = 'Sync guests from planning sheet'; });
+      } }, ['Sync guests from planning sheet'])
     ]));
 
     panel.appendChild(h('div', { class: 'stats' }, [
@@ -355,6 +364,9 @@
       } }, [l.name]);
     }));
     form.appendChild(h('div', { class: 'edit-head' }, [h('h3', null, [s.label]), langTabs]));
+    form.appendChild(h('p', { class: 'hint' }, [state.lang === 'en'
+      ? 'Just edit the English. When you save, the Korean and Chinese versions are translated for you.'
+      : 'This was translated from English. Fix anything here and save; it stays as you wrote it until you change the English again.']));
     if (!s.alwaysOn && !(state.draft.sections[s.id] || {}).visible) {
       form.appendChild(h('p', { class: 'hidden-note' }, ['This section is hidden. Guests will not see it until you switch it on and save.']));
     }
@@ -479,10 +491,12 @@
   function save() {
     const btn = document.getElementById('save');
     btn.disabled = true; btn.textContent = 'Saving…';
-    API.call('adminSave', { password: state.password, content: state.draft }).then(function () {
+    API.call('adminSave', { password: state.password, content: state.draft }).then(function (res) {
+      if (res && res.content) state.draft = res.content;
       state.data.content = JSON.parse(JSON.stringify(state.draft));
       setDirty(false);
-      toast('Saved. Guests will see the changes when they reload the website.');
+      renderWebsite();
+      toast('Saved' + (res && res.translated ? ', with ' + res.translated + ' translation' + (res.translated === 1 ? '' : 's') + ' updated' : '') + '. Guests will see the changes when they reload the website.');
     }).catch(function (ex) { toast(friendly(ex), true); })
       .finally(function () { btn.disabled = false; btn.textContent = 'Save changes'; });
   }
