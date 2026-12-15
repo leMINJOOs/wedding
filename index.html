@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Our wedding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Mulish:wght@400;600&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@400;600&family=Noto+Serif+TC:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2322354A' stroke-width='1.6' stroke-linejoin='round' d='M3 20 12 4l9 16zM12 4l-2.5 16M12 4l3 16'/%3E%3C/svg%3E">
+</head>
+<body data-filter="film">
+  <a class="sr-only" href="#main">Skip to content</a>
+
+  <!-- Password gate -->
+  <div id="gate" class="gate" hidden>
+    <div class="gate-bg frame" aria-hidden="true"><img id="gate-photo" alt="" src="assets/photos/hero.jpg"></div>
+    <div class="gate-card">
+      <div class="drawing-slot"></div>
+      <p class="gate-lead" data-t="gateLead"></p>
+      <h1 class="names-caps" id="gate-names">&nbsp;</h1>
+      <p class="gate-date" id="gate-date">&nbsp;</p>
+      <form id="gate-form" novalidate>
+        <div class="field">
+          <label for="gate-name" data-t="gateName"></label>
+          <span class="hint" data-t="gateNameHint"></span>
+          <input id="gate-name" type="text" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="gate-password" data-t="gateLabel"></label>
+          <span class="hint" data-t="gateHelp"></span>
+          <input id="gate-password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit" data-t="gateButton"></button>
+        <p class="error" id="gate-error" role="alert" hidden></p>
+      </form>
+      <div class="langs" role="group" aria-label="Language"></div>
+    </div>
+  </div>
+
+  <!-- Website -->
+  <div id="site" hidden>
+    <header class="masthead" id="home">
+      <div class="langs" role="group" aria-label="Language"></div>
+      <div class="drawing-slot rise"></div>
+      <h1 class="names-caps rise d1" id="mast-names"></h1>
+      <p class="mast-date rise d2" id="mast-date"></p>
+      <p class="mast-place rise d2" id="mast-place"></p>
+      <p class="countdown rise d3" id="countdown"></p>
+      <p class="greeting rise d3"><span id="greeting"></span> <button class="link-btn" type="button" id="not-you" data-t="notYou"></button></p>
+    </header>
+
+    <div class="navbar" id="navbar">
+      <div class="navbar-inner">
+        <a class="monogram" href="#home" id="monogram"></a>
+        <nav class="nav" aria-label="Sections"><ul id="nav"></ul></nav>
+        <button class="btn btn-ghost menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="sheet" data-t="menu"></button>
+        <a class="btn bar-rsvp" href="#rsvp" id="bar-rsvp" data-t="rsvpButton"></a>
+      </div>
+    </div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+      <div class="sheet-head">
+        <div class="langs" role="group" aria-label="Language"></div>
+        <button class="btn btn-ghost" type="button" id="sheet-close" data-t="close"></button>
+      </div>
+      <ul id="sheet-nav"></ul>
+      <a class="btn" href="#rsvp" id="sheet-rsvp" data-t="rsvpButton"></a>
+    </div>
+
+    <main id="main"></main>
+
+    <footer class="footer">
+      <div class="drawing-slot"></div>
+      <p class="names-caps" id="foot-names"></p>
+      <p class="footer-date" id="foot-date"></p>
+      <p class="footer-links">
+        <button class="link-btn" type="button" id="sign-out" data-t="signOut"></button>
+        <a href="admin.html" data-t="admin"></a>
+      </p>
+    </footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/api.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
