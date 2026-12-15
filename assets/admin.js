@@ -508,15 +508,43 @@
     ['noreply', "Guests who haven't replied"],
     ['attending', 'Guests who are coming'],
     ['reception', 'Reception guests'],
-    ['ceremony', 'Ceremony-only guests']
+    ['ceremony', 'Ceremony-only guests'],
+    ['custom', 'Specific email addresses']
   ];
+  const ATTACH_LIMIT = 15 * 1024 * 1024;
+
+  function typedEmails(text) {
+    const seen = {};
+    return String(text || '').split(/[\s,;]+/).filter(function (x) {
+      const ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && !seen[x.toLowerCase()];
+      if (ok) seen[x.toLowerCase()] = true;
+      return ok;
+    });
+  }
+
+  function readFiles(files) {
+    return Promise.all(Array.prototype.map.call(files, function (f) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Could not read ' + f.name + '.')); };
+        reader.onload = function () {
+          resolve({ name: f.name, type: f.type || 'application/octet-stream', data: String(reader.result).split(',')[1] || '' });
+        };
+        reader.readAsDataURL(f);
+      });
+    }));
+  }
+
+  function sizeLabel(bytes) {
+    return bytes > 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
 
   function renderEmails() {
     const panel = document.getElementById('panel-emails');
     const d = state.data;
     panel.innerHTML = '';
     panel.appendChild(h('h2', null, ['Emails']));
-    panel.appendChild(h('p', { class: 'lead' }, ['Emails go out from the Gmail account that owns the Google Sheet. Write {name} and it becomes each guest\'s first name. Guests who share an email address get one email.']));
+    panel.appendChild(h('p', { class: 'lead' }, ['Emails go out from the address next to from_email on the Settings tab of your Google Sheet. Write {name} and it becomes each guest\'s first name. Guests who share an email address get one email.']));
 
     const aud = h('select', { id: 'em-aud' }, AUDIENCES.map(function (a) { return h('option', { value: a[0] }, [a[1]]); }));
     const subj = h('input', { id: 'em-subj', type: 'text', placeholder: 'Save the date: 12 February 2028' });
@@ -525,25 +553,58 @@
     const counts = {};
     AUDIENCES.forEach(function (a) { counts[a[0]] = countAudience(a[0]); });
     const countLine = h('p', { class: 'hint' }, [counts.all + ' email addresses']);
-    aud.addEventListener('change', function () { countLine.textContent = counts[aud.value] + ' email addresses'; });
+    const to = h('textarea', { id: 'em-to', rows: '3', placeholder: 'aunty@example.com, friend@example.com' });
+    const toField = h('div', { class: 'field' }, [
+      h('label', { for: 'em-to' }, ['Email addresses']), to,
+      h('p', { class: 'hint' }, ['Separate them with commas or new lines. Guests on your list still get their own name for {name}; anyone else gets "there".'])
+    ]);
+    toField.hidden = true;
+    function howMany() { return aud.value === 'custom' ? typedEmails(to.value).length : counts[aud.value]; }
+    function updateCount() {
+      toField.hidden = aud.value !== 'custom';
+      countLine.textContent = howMany() + ' email address' + (howMany() === 1 ? '' : 'es');
+    }
+    aud.addEventListener('change', updateCount);
+    to.addEventListener('input', updateCount);
+
+    const files = h('input', { id: 'em-files', type: 'file', multiple: true });
+    const fileList = h('p', { class: 'hint' }, ['Up to 15 MB in total, for example a PDF invitation or a map.']);
+    files.addEventListener('change', function () {
+      const list = Array.prototype.slice.call(files.files);
+      const total = list.reduce(function (n, f) { return n + f.size; }, 0);
+      if (total > ATTACH_LIMIT) {
+        toast('Those files add up to ' + sizeLabel(total) + '. Keep attachments under 15 MB in total.', true);
+        files.value = '';
+        fileList.textContent = 'Up to 15 MB in total, for example a PDF invitation or a map.';
+        return;
+      }
+      fileList.textContent = list.length ? list.map(function (f) { return f.name + ' (' + sizeLabel(f.size) + ')'; }).join(', ') : 'Up to 15 MB in total, for example a PDF invitation or a map.';
+    });
 
     const sendBtn = h('button', { class: 'btn', type: 'button' }, ['Send email']);
     const testBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, ['Send a test to me']);
     testBtn.addEventListener('click', function () {
       if (!subj.value.trim() || !body.value.trim()) { toast('Add a subject and a message first.', true); return; }
       testBtn.disabled = true;
-      API.call('adminTestEmail', { password: state.password, subject: subj.value, body: body.value })
+      readFiles(files.files)
+        .then(function (attachments) {
+          return API.call('adminTestEmail', { password: state.password, subject: subj.value, body: body.value, attachments: attachments });
+        })
         .then(function (r) { toast('Test sent to ' + r.to + '.'); })
         .catch(function (ex) { toast(friendly(ex), true); })
         .finally(function () { testBtn.disabled = false; });
     });
     sendBtn.addEventListener('click', function () {
       if (!subj.value.trim() || !body.value.trim()) { toast('Add a subject and a message first.', true); return; }
-      const n = counts[aud.value];
-      if (!n) { toast('No guests in that group have an email address yet.', true); return; }
-      if (!confirm('Send "' + subj.value.trim() + '" to ' + n + ' email addresses? This cannot be undone.')) return;
+      const n = howMany();
+      if (!n) { toast(aud.value === 'custom' ? 'Type at least one email address.' : 'No guests in that group have an email address yet.', true); return; }
+      const attachNote = files.files.length ? ' with ' + files.files.length + ' attachment' + (files.files.length === 1 ? '' : 's') : '';
+      if (!confirm('Send "' + subj.value.trim() + '"' + attachNote + ' to ' + n + ' email address' + (n === 1 ? '' : 'es') + '? This cannot be undone.')) return;
       sendBtn.disabled = true; sendBtn.textContent = 'Sending…';
-      API.call('adminEmail', { password: state.password, audience: aud.value, subject: subj.value, body: body.value })
+      readFiles(files.files)
+        .then(function (attachments) {
+          return API.call('adminEmail', { password: state.password, audience: aud.value, to: to.value, subject: subj.value, body: body.value, attachments: attachments });
+        })
         .then(function (r) {
           toast(r.remaining ? 'Sent ' + r.sent + '. Gmail\'s daily limit was reached, so press "Send the rest" tomorrow for the other ' + r.remaining + '.' : 'Sent to ' + r.sent + ' email addresses.');
           return refresh();
@@ -555,8 +616,10 @@
     const compose = h('div', { class: 'panel' }, [
       h('h3', null, ['New email']),
       h('div', { class: 'field' }, [h('label', { for: 'em-aud' }, ['Send to']), aud, countLine]),
+      toField,
       h('div', { class: 'field' }, [h('label', { for: 'em-subj' }, ['Subject']), subj]),
       h('div', { class: 'field' }, [h('label', { for: 'em-body' }, ['Message']), body]),
+      h('div', { class: 'field' }, [h('label', { for: 'em-files' }, ['Attachments (optional)']), files, fileList]),
       h('div', { class: 'actions' }, [sendBtn, testBtn]),
       h('p', { class: 'quota' }, ['Gmail lets this account send to about ' + d.quota + ' more people today. The limit resets every 24 hours.'])
     ]);

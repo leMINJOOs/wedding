@@ -414,11 +414,26 @@
     const body = h('div');
     card.appendChild(body);
     if (r.formUrl) {
-      body.appendChild(h('a', { class: 'btn btn-wide', href: r.formUrl, target: '_blank', rel: 'noopener' }, [t('rsvpOpenForm')]));
+      body.appendChild(h('a', { class: 'btn btn-wide', href: formLink(r), target: '_blank', rel: 'noopener' }, [t('rsvpOpenForm')]));
     } else if (state.rsvpDone) drawThanks(body);
     else if (state.household) drawHousehold(body, r);
     else drawFind(body);
     return sec;
+  }
+
+  // Opens the Google Form with this guest's name, email and group filled in.
+  function formLink(r) {
+    const p = r.formPrefill;
+    const hh = state.household;
+    if (!p || !hh) return r.formUrl;
+    const me = hh.members.filter(function (m) { return m.me; })[0] || hh.members[0];
+    const q = ['usp=pp_url'];
+    function add(key, value) { if (key && value) q.push(key + '=' + encodeURIComponent(value)); }
+    add(p.name, me && me.name);
+    add(p.email, hh.email);
+    add(p.group, hh.members.filter(function (m) { return !m.me; }).map(function (m) { return m.name; }).join('\n'));
+    if (me && !me.reception) add(p.reception, p.notInvited);
+    return r.formUrl + (r.formUrl.indexOf('?') === -1 ? '?' : '&') + q.join('&');
   }
 
   function drawFind(box) {
