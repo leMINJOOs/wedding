@@ -8,4 +8,4 @@ All text, guests and RSVPs live in a private Google Sheet, so this repository ho
 - `config.js` holds the Google Apps Script web app URL.
 - `assets/` holds the styles and scripts.
 
-Leave `config.js` empty to run in demo mode (guest password `demo`, admin password `admin`) only if the demo files are present; otherwise the site needs the Apps Script URL.
+Passwords are kept only in the Google Sheet, never in this repository.
